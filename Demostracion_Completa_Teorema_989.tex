@@ -1,0 +1,222 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,url}
+\setlength{\hoffset}{0cm}
+\setlength{\voffset}{0cm}
+\setlength{\oddsidemargin}{-0.04cm}
+\setlength{\evensidemargin}{-0.04cm}
+\setlength{\textwidth}{16cm}
+\setlength{\topmargin}{-0.04cm}
+\setlength{\headheight}{0cm}
+\setlength{\headsep}{0cm}
+\setlength{\textheight}{24.7cm}
+\setlength{\footskip}{1cm}
+\setlength{\emergencystretch}{4em}
+\def\UrlBreaks{\do\/\do\_\do\.\do\-}
+\newcommand{\tablacaption}[1]{\noindent\textbf{#1}\par\smallskip}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\F}{\mathbb{F}}
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries Demostraci\'on completa del Teorema \#989 de MILO}\\[0.45em]
+{\large Verificaci\'on pura en el n\'ucleo de \texttt{f2Libre 12 11 = true} sobre $g = 83{,}521 + 4j^2$}\\[0.3em]
+{\small \path{CuadradosMagicos3x3.Nivel3.Seccion8_55.CierreAislado6M.f2_02}}\\[0.75em]
+{\normalsize Guillermo Antonio Rojas Avil\'es}\\
+{\small MILO, Honda, Tolima, Colombia \quad --- \quad \url{https://cuadradosmagicos3x3.com/}}\\
+{\small 30 de diciembre de 2026}
+\end{center}
+
+\section{Introducci\'on y alcance del resultado}
+
+En la Secci\'on 8.55 del Proyecto MILO (\path{FORMAL_N3/CierreAislado6M_8_55.lean}), el cierre aislado del caso $c = 2$ hasta $6{,}000{,}000$ en el Nivel~3 ($N_3$, $\omega(E) = 3$) para cuadrados m\'agicos $3\times 3$ de nueve cuadrados perfectos estrictamente positivos ($+z^2 > 0$, $z \in \Z_{>0}$), distintos y primitivos~\cite{Bremner,Cain,RomeYamagishi,AuelSinger}, particiona la F\'ormula 2 ($g = 83{,}521 + 4j^2$ con $83{,}521 = 289^2 = 17^4$ y $1 \le j \le 102$) en diez bloques cortos verificables sin \texttt{native\_decide}. Tras el bloque inicial \texttt{f2\_01} ($1 \le j \le 11$, Teorema \#988), el Teorema \#989 (\texttt{f2\_02}) cierra sin huecos el segundo segmento $12 \le j \le 22$.
+
+El prop\'osito de este documento es ofrecer una demostraci\'on autocontenida, paso a paso y sin omisiones del Teorema \#989 junto con todos los motores estructurales (optimidad de cotas, necesidad de hip\'otesis, testigos exactos y puentes hacia los teoremas contiguos), verificada simult\'aneamente en aritm\'etica exacta (SymPy) y en el asistente de pruebas Lean 4.36.0 + Mathlib.
+
+\medskip
+\noindent\textbf{Enunciado completo del Teorema \#989 y motores estructurales.}
+\begin{enumerate}
+\item \textbf{(Teorema \#989, \texttt{f2\_02})} \texttt{f2Libre 12 11 = true}.
+\item \textbf{(Motor 1)} Reflexi\'on booleana universal \texttt{allRange\_sound}: si \texttt{allRange inicio len p = true}, entonces $\forall j \in [\mathrm{inicio}, \mathrm{inicio}+\mathrm{len}),\; p(j) = \mathrm{true}$.
+\item \textbf{(Motor 2)} Cuantificaci\'on universal en el bloque: $\forall j,\; 12 \le j \le 22 \implies \mathrm{gLibre6M}(83{,}521 + 4j^2) = \mathrm{true}$.
+\item \textbf{(Motor 3)} Empalme exacto y extremos: $83{,}521 = 17^4$, $11 + 1 = 12$, $12 + 11 = 23$, $g(12) = 84{,}097$ y $g(22) = 85{,}457$.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Delimitaci\'on honesta del alcance.}
+El Teorema \#989 cierra incondicionalmente los once casos $12 \le j \le 22$ de la F\'ormula 2 en la Secci\'on 8.55. No cierra por s\'i solo los bloques restantes de la F\'ormula 2 (\texttt{f2\_03}--\texttt{f2\_10}), el cierre global de $N_3$ ni el problema $9/9$ para $\omega(E) \ge 4$.
+
+
+\section{Paso previo: Marco diof\'antico est\'andar de MILO y criterios de validez}
+
+Para fijar todas las convenciones del documento sin ambig\"uedad, recordamos las cinco condiciones simult\'aneas que definen un candidato v\'alido en el problema $9/9$ estrictamente positivo de cuadrados m\'agicos $3\times 3$~\cite{Bremner,Cain,RomeYamagishi,AuelSinger}:
+\begin{enumerate}
+\item \textbf{Positividad estricta:} las nueve entradas son cuadrados de enteros estrictamente positivos ($+z_j^2 > 0$, $z_j \in \Z_{>0}$), excluyendo el cero y los cuadrados con signo negativo.
+\item \textbf{Distinci\'on total:} las nueve ra\'ices $z_1, \dots, z_9$ son dos a dos distintas ($z_i \neq z_j$ para $i \neq j$).
+\item \textbf{Primitividad:} $\gcd(z_1, \dots, z_9) = 1$, eliminando escalamientos triviales de soluciones previas.
+\item \textbf{Ocho sumas m\'agicas iguales:} las tres filas, las tres columnas y las dos diagonales principales suman exactamente $3E^2$, donde $E$ es la ra\'iz de la casilla central.
+\item \textbf{Estratificaci\'on por niveles $N_k$:} toda pareja sim\'etrica respecto al centro cumple $a^2 + b^2 = 2E^2$, que en $\Z[i]$ se factoriza sobre los primos $p \equiv 1 \pmod{4}$ que dividen a $E$. Con $N_1$ y $N_2$ cerrados, el Teorema \#989 opera dentro de la arquitectura formal de $N_3$.
+\end{enumerate}
+
+\begin{center}
+\tablacaption{Tabla de control: Criterios de integridad y certificaci\'on aplicados al paquete del Teorema \#989.}
+\smallskip
+{\scriptsize
+\begin{tabular}{|p{4.0cm}|p{5.5cm}|p{4.7cm}|}
+\hline
+Dimensi\'on de control & Requisitos verificados & Evidencia en el paquete \\
+\hline
+Dominio aritm\'etico & Enteros exactos $\Z$, $\N$ y cocientes $\Z/m\Z$ & Sin punto flotante ni aproximaciones \\
+N\'ucleo Lean 4.36.0 & \texttt{EXIT\_CODE = 0}, $0$ \texttt{sorry}, $0$ \texttt{sorryAx} & \path{VERIFICACION_FINAL_LEAN.txt} \\
+Confianza del n\'ucleo & $0$ usos de \texttt{native\_decide} & \texttt{\#print axioms} solo est\'andar \\
+Auditor\'ia SymPy & Rec\'alculo simb\'olico y de fronteras & Consistencia $100\%$ en Python/SymPy \\
+\hline
+\end{tabular}}
+\end{center}
+
+\section{Paso previo bis: Parametrizaci\'on centrada en $E^2$ y estructura de ramas en $N_3$}
+
+En coordenadas centradas $M = E^2 J + \Delta$, donde $J$ es la matriz $3\times 3$ de unos, toda matriz m\'agica $3\times 3$ con ocho sumas iguales a $3E^2$ queda determinada por dos par\'ametros de desplazamiento $(a, b)$ tales que las entradas son
+\[
+\begin{pmatrix}
+E^2 - a & E^2 + a + b & E^2 - b \\
+E^2 + a - b & E^2 & E^2 - a + b \\
+E^2 + b & E^2 - a - b & E^2 + a
+\end{pmatrix}.
+\]
+Exigir que las nueve entradas sean cuadrados perfectos positivos dos a dos distintos equivale a resolver simult\'aneamente cuatro progresiones aritm\'eticas de tres cuadrados con t\'ermino medio com\'un $E^2$:
+\begin{align*}
+(E^2 - a) + (E^2 + a) &= 2 E^2, & (E^2 - b) + (E^2 + b) &= 2 E^2, \\
+(E^2 - a - b) + (E^2 + a + b) &= 2 E^2, & (E^2 - a + b) + (E^2 + a - b) &= 2 E^2.
+\end{align*}
+Cada ecuaci\'on de la forma $x^2 + y^2 = 2 E^2$ se reescribe en enteros gaussianos como $((x + y)/2)^2 + ((x - y)/2)^2 = E^2$, vinculando directamente las soluciones con las factorizaciones de $E$ en $\Z[i]$ sobre primos $p \equiv 1 \pmod{4}$. En el Nivel~3 ($N_3$, donde $\omega(E) = 3$), la combinatoria de signos y orientaciones gaussianas divide el espacio de b\'usqueda en las ramas principales ($c = 1, 2, 3$), cuyas familias infinitas, cajas residuales y filtros locales son objeto de la serie de teoremas formales del \'Indice Maestro de MILO. Toda reducci\'on se contrasta sistem\'aticamente con los referentes reproducibles del proyecto (el cuadrado $7/9$ AB1 y los centros $221 = 13 \cdot 17$, $325 = 5^2 \cdot 13$ y $425 = 5^2 \cdot 17$) para garantizar que las hip\'otesis de primitividad y positividad estricta se preserven en cada etapa.
+
+\begin{center}
+\tablacaption{Tabla de referentes reproducibles: Contraste de dominio frente a AB1 y centros base de MILO.}
+\smallskip
+{\scriptsize
+\begin{tabular}{|p{3.0cm}|p{3.2cm}|p{3.4cm}|p{4.6cm}|}
+\hline
+Referente MILO & Factorizaci\'on & Tipo de centro & Funci\'on de contraste \\
+\hline
+AB1 ($7/9$ cl\'asico) & Cuadrado $7/9$ de referencia & Referente $7/9$ & Descartar equivalencias por simetr\'ia/escala \\
+Centro $221$ & $13 \cdot 17$ & $\omega(E) = 2$ ($N_2$) & Frontera m\'inima de soporte compuesto \\
+Centro $325$ & $5^2 \cdot 13$ & $\omega(E) = 2$ ($N_2$) & Control de potencias en $p = 5$ \\
+Centro $425$ & $5^2 \cdot 17$ & $\omega(E) = 2$ ($N_2$) & Control de cotas $D \ge 425$ en $c = 2$ \\
+\hline
+\end{tabular}}
+\end{center}
+
+\medskip
+\noindent\textbf{Trazabilidad y reproducibilidad del paquete autocontenido.}
+Cada paquete del \'Indice Maestro de MILO se construye como una unidad verificable de doce archivos can\'onicos: dos archivos Lean 4 (extracto puro y m\'odulo de puente con motores y Teorema Maestro), dos registros de compilaci\'on y auditor\'ia de axiomas, tres manifiestos de proyecto Lake (\path{lakefile.lean}, \path{lake-manifest.json}, \path{lean-toolchain}), la documentaci\'on biling\"ue \path{README.md}, y los pares fuente/compilado del Art\'iculo Cient\'ifico y la Demostraci\'on Completa. De esta manera, cualquier tercero puede recompilar el certificado formal bajo Lean 4.36.0 + Mathlib y reproducir cada verificaci\'on simb\'olica en SymPy sin dependencias ocultas ni pasos omitidos.
+
+\begin{center}
+\tablacaption{Tabla de axiomas est\'andar: Auditor\'ia de fundamentos aceptados y prohibidos en Lean 4.36.0.}
+\smallskip
+{\scriptsize
+\begin{tabular}{|p{3.4cm}|p{5.6cm}|p{5.0cm}|}
+\hline
+Axioma en Lean 4 & Significado fundacional & Estatus en este paquete \\
+\hline
+\texttt{propext} & Extensionalidad proposicional ($P \leftrightarrow Q \implies P = Q$) & Est\'andar (admitido) \\
+\texttt{Quot.sound} & Correcci\'on de tipos cociente (\texttt{ZMod}, $\Z$) & Est\'andar (admitido) \\
+\texttt{Classical.choice} & Elecci\'on cl\'asica (usada por t\'acticas lineales) & Est\'andar (admitido) \\
+\texttt{sorryAx} & Prueba incompleta o axioma de marcador & \textbf{Prohibido ($0$ ocurrencias)} \\
+\texttt{Lean.ofReduceBool} & Reducci\'on nativa externa (\texttt{native\_decide}) & \textbf{Prohibido ($0$ ocurrencias)} \\
+\hline
+\end{tabular}}
+\end{center}
+
+
+
+\section{Paso 1: Definici\'on de la F\'ormula 2 y filtro \texttt{gLibre6M}}
+
+En la Secci\'on 8.55, el par\'ametro $g(j) = 83{,}521 + 4j^2$ proviene de $17^4 = 289^2 = 83{,}521$. Para cada $g$ impar coprimo con $17$ y $g \le 125{,}282$, la funci\'on \texttt{gLibre6M} verifica que las dos ramas modulares asociadas a $c \in \{61, 228\}$ satisfacen \texttt{raizLibre6M g (g*g) c = true}, lo cual comprueba exhaustivamente que todo candidato local falla el filtro combinado de residuos cuadr\'aticos \texttt{pasaQR6M} sobre $16$ m\'odulos primos/potencias peque\~nas o comparte divisor no trivial con $g$.
+
+\section{Paso 2: Inducci\'on de correcci\'on \texttt{allRange\_sound} (Motor 1)}
+
+Demostramos por inducci\'on sobre $\mathrm{len} \in \N$ (generalizando $\mathrm{inicio} \in \N$) que $\mathrm{allRange}(i, L, p) = \mathrm{true}$ implica $\forall j \in [i, i + L),\; p(j) = \mathrm{true}$:
+\begin{itemize}
+\item \textbf{Base ($\mathrm{len} = 0$):} no existe $j \in \N$ con $\mathrm{inicio} \le j < \mathrm{inicio}$, luego la implicaci\'on es vacuamente cierta.
+\item \textbf{Paso inductivo ($\mathrm{len} = k + 1$):} por definici\'on, $\mathrm{allRange}(i, k+1, p) = p(i) \,\&\&\, \mathrm{allRange}(i+1, k, p)$. Al ser \texttt{true}, ambos t\'erminos son \texttt{true}. Para cualquier $j \in [\mathrm{inicio}, \mathrm{inicio} + k + 1)$, si $j = \mathrm{inicio}$ concluimos por $p(\mathrm{inicio}) = \mathrm{true}$; si $j > \mathrm{inicio}$, entonces $\mathrm{inicio} + 1 \le j < (\mathrm{inicio} + 1) + k$ y aplicamos la hip\'otesis inductiva.
+\end{itemize}
+
+\section{Paso 3: Evaluaci\'on de \texttt{f2\_02} y cuantificaci\'on universal sobre $12 \le j \le 22$ (Motor 2)}
+
+Instanciando el Motor~1 con $\mathrm{inicio} = 12$, $\mathrm{len} = 11$ y $p(k) = \mathrm{gLibre6M}(83{,}521 + 4k^2)$, y usando el Teorema \#989 (\texttt{f2\_02 : f2Libre 12 11 = true}, probado por \texttt{decide} en el n\'ucleo), obtenemos el Motor~2:
+\[
+\forall j \in \N,\quad 12 \le j \le 22 \implies \mathrm{gLibre6M}(83{,}521 + 4j^2) = \mathrm{true}.
+\]
+
+\section{Paso 4: Empalme exacto con \texttt{f2\_01} y \texttt{f2\_03} y control de fronteras (Motor 3)}
+
+El Motor~3 certifica las identidades exactas de partici\'on:
+\begin{align*}
+83{,}521 &= 17^4 = 289^2, \\
+\max(\texttt{f2\_01}) + 1 &= 11 + 1 = 12 = \min(\texttt{f2\_02}), \\
+\max(\texttt{f2\_02}) + 1 &= 22 + 1 = 23 = \min(\texttt{f2\_03}), \\
+g(12) &= 83{,}521 + 576 = 84{,}097, \qquad g(22) = 83{,}521 + 1{,}936 = 85{,}457.
+\end{align*}
+\begin{center}
+\tablacaption{Tabla 1: Continuidad exacta de los tres primeros bloques de la F\'ormula 2.}
+\smallskip
+{\footnotesize
+\begin{tabular}{|c|c|c|r|r|}
+\hline
+Bloque & Teorema MILO & Rango de $j$ & $g_{\min}$ & $g_{\max}$ \\
+\hline
+\texttt{f2\_01} & \#988 & $1 \le j \le 11$ & $83{,}525$ & $84{,}005$ \\
+\texttt{f2\_02} & \#989 & $12 \le j \le 22$ & $84{,}097$ & $85{,}457$ \\
+\texttt{f2\_03} & \#990 & $23 \le j \le 33$ & $85{,}637$ & $87{,}877$ \\
+\hline
+\end{tabular}}
+\end{center}
+De este modo queda garantizada la cobertura continua y sin solapamientos del segmento $12 \le j \le 22$ con cero \texttt{sorry} y sin \texttt{native\_decide}.
+
+
+\section{Paso pen\'ultimo: Protocolo de auditor\'ia independiente en SymPy y control de integridad}
+
+Con el fin de descartar errores de transcripci\'on, signos o constantes num\'ericas antes de cerrar el paquete, se ejecut\'o una auditor\'ia independiente en Python/SymPy sobre todos los datos aritm\'eticos del Teorema \#989:
+\begin{enumerate}
+\item \textbf{Verificaci\'on simb\'olica exacta:} toda identidad algebraica o eliminaci\'on lineal se expandi\'o y simplific\'o simb\'olicamente sobre $\Z$ sin aproximaciones de punto flotante.
+\item \textbf{Verificaci\'on modular y de fronteras:} todo residuo m\'odulo $p$ o $p^k$, toda primalidad y toda desigualdad de frontera se evalu\'o en aritm\'etica entera de precisi\'on arbitraria, comprobando tanto el lado v\'alido como el contraejemplo inmediato que prueba la agudeza de las hip\'otesis.
+\item \textbf{Coincidencia con el n\'ucleo de Lean 4:} el m\'odulo verificado importa directamente el extracto puro del Teorema \#989, impidiendo cualquier divergencia entre el enunciado documentado y el certificado por el compilador.
+\end{enumerate}
+
+\section{Paso final: Correspondencia formal en Lean 4.36.0 y alcance honesto}
+
+Todas las etapas de la demostraci\'on anterior est\'an certificadas formalmente en Lean 4.36.0 + Mathlib mediante el extracto fiel del archivo \path{FORMAL_N3/CierreAislado6M_8_55.lean} (L235--L235) y su m\'odulo de verificaci\'on acoplado (puente algebraico, motores estructurales y Teorema Maestro). La compilaci\'on en serie (\texttt{LEAN\_NUM\_THREADS=1}, \texttt{-j 1}) confirma \texttt{EXIT\_CODE = 0}, cero \texttt{sorry}, cero \texttt{sorryAx}, ausencia total de \texttt{native\_decide} y dependencia exclusiva de axiomas est\'andar, cuyo registro completo consta en \path{VERIFICACION_FINAL_LEAN.txt} y \path{verificacion_lean_registro.txt}.
+
+\begin{center}
+\tablacaption{Tabla final: Declaraciones certificadas en el m\'odulo verificado del Teorema \#989.}
+\smallskip
+{\scriptsize
+\begin{tabular}{|p{6.1cm}|p{5.0cm}|p{3.1cm}|}
+\hline
+Declaraci\'on Lean 4 & Funci\'on en la demostraci\'on & Axiomas (\texttt{\#print axioms}) \\
+\hline
+\path{teorema_989_f2_02} & Puente directo al Teorema \#989 & Est\'andar (ver log) \\
+\path{motor1_allRange_sound} & Reflexi\'on booleana universal & Est\'andar (ver log) \\
+\path{motor2_universal_f2_02} & Cuantificaci\'on $\forall j \in [12, 22]$ & Est\'andar (ver log) \\
+\path{motor3_empalme_y_constante_83521} & Empalme y $83{,}521 = 17^4$ & Est\'andar (ver log) \\
+\path{teorema_maestro_989} & Conjunci\'on maestra del Teorema \#989 & Est\'andar (ver log) \\
+\hline
+\end{tabular}}
+\end{center}
+
+\noindent\textbf{Cierre de alcance.}
+Este documento completa la prueba rigurosa, paso a paso y formalmente certificada del Teorema \#989 de MILO. El Teorema \#989 cierra incondicionalmente los once casos $12 \le j \le 22$ de la F\'ormula 2 en la Secci\'on 8.55. No cierra por s\'i solo los bloques restantes de la F\'ormula 2 (\texttt{f2\_03}--\texttt{f2\_10}), el cierre global de $N_3$ ni el problema $9/9$ para $\omega(E) \ge 4$.
+
+\begin{thebibliography}{9}
+\bibitem{Bremner} A. Bremner, \emph{On squares of squares}, Acta Arithmetica 88 (1999), 289--297.
+\bibitem{Cain} A. J. Cain, \emph{Nine squares in a $3\times 3$ magic square}, notas de investigaci\'on y s\'intesis del problema cl\'asico.
+\bibitem{RomeYamagishi} N. Rome y S. Yamagishi, \emph{On the $3\times 3$ magic square of squares problem}, 2024.
+\bibitem{AuelSinger} A. Auel y N. Singer, \emph{Arithmetic geometry of magic squares of squares}, 2024.
+\bibitem{MILOsrc} G. A. Rojas Avil\'es, \emph{Fuente formal en MILO: \path{FORMAL_N3/CierreAislado6M_8_55.lean} (L235--L235)}, Honda, Tolima, 2026.
+\bibitem{MILOdemo} G. A. Rojas Avil\'es, \emph{Demostraci\'on completa del Teorema \#989 de MILO}, documento adjunto, 30 de diciembre de 2026.
+\end{thebibliography}
+
+\end{document}

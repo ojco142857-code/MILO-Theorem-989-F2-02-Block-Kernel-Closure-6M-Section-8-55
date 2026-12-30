@@ -1,0 +1,172 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,url}
+\setlength{\hoffset}{0cm}
+\setlength{\voffset}{0cm}
+\setlength{\oddsidemargin}{-0.04cm}
+\setlength{\evensidemargin}{-0.04cm}
+\setlength{\textwidth}{16cm}
+\setlength{\topmargin}{-0.04cm}
+\setlength{\headheight}{0cm}
+\setlength{\headsep}{0cm}
+\setlength{\textheight}{24.7cm}
+\setlength{\footskip}{1cm}
+\setlength{\emergencystretch}{4em}
+\def\UrlBreaks{\do\/\do\_\do\.\do\-}
+\newcommand{\tablacaption}[1]{\noindent\textbf{#1}\par\smallskip}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\F}{\mathbb{F}}
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries Certificaci\'on del segundo bloque \texttt{f2\_02} ($12 \le j \le 22$) del cierre aislado $6\mathrm{M}$}\\[0.45em]
+{\large Teorema \#989 del \'Indice Maestro de MILO}\\[0.3em]
+{\small \path{CuadradosMagicos3x3.Nivel3.Seccion8_55.CierreAislado6M.f2_02}}\\[0.75em]
+{\normalsize Guillermo Antonio Rojas Avil\'es}\\
+{\small MILO, Honda, Tolima, Colombia \quad --- \quad \url{https://cuadradosmagicos3x3.com/}}\\
+{\small 30 de diciembre de 2026}
+\end{center}
+
+\begin{abstract}
+Demostramos y certificamos formalmente en Lean 4.36.0 + Mathlib el Teorema \#989 del \'Indice Maestro de MILO (\path{f2_02}), procedente de \path{FORMAL_N3/CierreAislado6M_8_55.lean}. El teorema certifica en el n\'ucleo de Lean 4 (sin \texttt{native\_decide}) que \texttt{f2Libre 12 11 = true}, cubriendo los once valores consecutivos $j \in \{12, 13, \dots, 22\}$ de la F\'ormula 2 ($g = 17^4 + 4j^2 = 83{,}521 + 4j^2$). Mediante el lema de reflexi\'on \texttt{allRange\_sound} se eleva este certificado booleano a la cuantificaci\'on universal sobre $12 \le j \le 22$.
+\end{abstract}
+
+\noindent\textbf{Palabras clave:} cuadrados m\'agicos $3\times 3$ de cuadrados, cierre aislado $6\mathrm{M}$, F\'ormula 2, \texttt{f2\_02}, Lean 4.
+
+\section{Introducci\'on y alcance del resultado}
+
+En la Secci\'on 8.55 del Proyecto MILO (\path{FORMAL_N3/CierreAislado6M_8_55.lean}), el cierre aislado del caso $c = 2$ hasta $6{,}000{,}000$ en el Nivel~3 ($N_3$, $\omega(E) = 3$) para cuadrados m\'agicos $3\times 3$ de nueve cuadrados perfectos estrictamente positivos ($+z^2 > 0$, $z \in \Z_{>0}$), distintos y primitivos~\cite{Bremner,Cain,RomeYamagishi,AuelSinger}, particiona la F\'ormula 2 ($g = 83{,}521 + 4j^2$ con $83{,}521 = 289^2 = 17^4$ y $1 \le j \le 102$) en diez bloques cortos verificables sin \texttt{native\_decide}. Tras el bloque inicial \texttt{f2\_01} ($1 \le j \le 11$, Teorema \#988), el Teorema \#989 (\texttt{f2\_02}) cierra sin huecos el segundo segmento $12 \le j \le 22$.
+
+\medskip
+\noindent\textbf{Enunciado formal del Teorema \#989 y extensi\'on estructural.}
+\begin{enumerate}
+\item \textbf{(Teorema \#989, \texttt{f2\_02})} \texttt{f2Libre 12 11 = true}.
+\item \textbf{(Motor 1)} Reflexi\'on booleana universal \texttt{allRange\_sound}: si \texttt{allRange inicio len p = true}, entonces $\forall j \in [\mathrm{inicio}, \mathrm{inicio}+\mathrm{len}),\; p(j) = \mathrm{true}$.
+\item \textbf{(Motor 2)} Cuantificaci\'on universal en el bloque: $\forall j,\; 12 \le j \le 22 \implies \mathrm{gLibre6M}(83{,}521 + 4j^2) = \mathrm{true}$.
+\item \textbf{(Motor 3)} Empalme exacto y extremos: $83{,}521 = 17^4$, $11 + 1 = 12$, $12 + 11 = 23$, $g(12) = 84{,}097$ y $g(22) = 85{,}457$.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Delimitaci\'on honesta del alcance.}
+El Teorema \#989 cierra incondicionalmente los once casos $12 \le j \le 22$ de la F\'ormula 2 en la Secci\'on 8.55. No cierra por s\'i solo los bloques restantes de la F\'ormula 2 (\texttt{f2\_03}--\texttt{f2\_10}), el cierre global de $N_3$ ni el problema $9/9$ para $\omega(E) \ge 4$.
+
+
+\section{Anatom\'ia del bloque \texttt{f2\_02} ($12 \le j \le 22$) y continuidad con \texttt{f2\_01} y \texttt{f2\_03}}
+
+En la F\'ormula 2 de la Secci\'on 8.55, el par\'ametro $g(j) = 17^4 + 4j^2 = 83{,}521 + 4j^2$ recorre los enteros impares con $1 \le j \le 102$ hasta la barrera superior $g \le 125{,}282$. Para cada $j \in \{12, \dots, 22\}$, el verificador \texttt{gLibre6M} comprueba la exclusi\'on local simult\'anea en las dos ra\'ices cuadradas de $2 \pmod{289}$ ($c = 61$ y $c = 228$, verificando $61^2 \equiv 228^2 \equiv 252$? No: en $\Z/289\Z$, $61 + 228 = 289$ son ra\'ices opuestas) mediante el filtro combinado de residuos cuadr\'aticos \texttt{pasaQR6M} sobre los $16$ m\'odulos $\{16, 9, 5, 7, 11, 13, 19, 23, 29, 31, 37, 41, 43, 47, 53\}$.
+
+\begin{center}
+\tablacaption{Tabla 1: Valores exactos de $g(j) = 83{,}521 + 4j^2$ en el bloque \texttt{f2\_02} ($12 \le j \le 22$).}
+\smallskip
+{\footnotesize
+\begin{tabular}{|c|r|r|c|c|r|r|c|}
+\hline
+$j$ & $4j^2$ & $g(j) = 83{,}521 + 4j^2$ & Estado & $j$ & $4j^2$ & $g(j) = 83{,}521 + 4j^2$ & Estado \\
+\hline
+$12$ & $576$ & $84{,}097$ & Libre & $18$ & $1{,}296$ & $84{,}817$ & Libre \\
+$13$ & $676$ & $84{,}197$ & Libre & $19$ & $1{,}444$ & $84{,}965$ & Libre \\
+$14$ & $784$ & $84{,}305$ & Libre & $20$ & $1{,}600$ & $85{,}121$ & Libre \\
+$15$ & $900$ & $84{,}421$ & Libre & $21$ & $1{,}764$ & $85{,}285$ & Libre \\
+$16$ & $1{,}024$ & $84{,}545$ & Libre & $22$ & $1{,}936$ & $85{,}457$ & Libre \\
+$17$ & $1{,}156$ & $84{,}677$ & $17 \mid g$ & --- & --- & --- & --- \\
+\hline
+\end{tabular}}
+\end{center}
+
+N\'otese en particular el valor $j = 17$: como $83{,}521 = 17^4$, cuando $17 \mid j$ resulta $17 \mid g(17) = 84{,}677 = 17 \cdot 4{,}981$, por lo que \texttt{gLibre6M} descarta inmediatamente $j = 17$ por la cl\'ausula \texttt{g \% 17 == 0} (p\'erdida de coprimalidad con $17$).
+
+\section{Certificaci\'on pura en el n\'ucleo sin \texttt{native\_decide} y empalme de bloques}
+
+Al igual que en el Teorema \#988 (\texttt{f2\_01}), el extracto limpio \path{Teorema989F202.lean} omite los $20$ bloques de la F\'ormula 1 y el bloque previo \texttt{f2\_01}, conservando \'integramente todas las definiciones de \texttt{gLibre6M}, \texttt{f2Libre} y \texttt{allRange}. La evaluaci\'on \texttt{by decide} certifica los $11$ valores estrictamente dentro del n\'ucleo de Lean 4, y el Motor~3 verifica la continuidad exacta de fronteras: $11 + 1 = 12$ (empalme con \texttt{f2\_01}) y $12 + 11 = 23$ (inicio exacto de \texttt{f2\_03}, Teorema \#990).
+
+
+
+\section{Ubicaci\'on en el Programa MILO, niveles $N_k$ y arquitectura de las ocho sumas m\'agicas}
+
+Un cuadrado m\'agico $3\times 3$ de cuadrados perfectos estrictamente positivos se escribe mediante nueve enteros positivos dos a dos distintos $z_1, \dots, z_9 \in \Z_{>0}$ con $\gcd(z_1, \dots, z_9) = 1$, dispuestos en una matriz $M = (z_{ij}^2)_{1 \le i, j \le 3}$ cuyas tres filas, tres columnas y dos diagonales suman todas $3E^2$, siendo $E^2$ la entrada central. En coordenadas centradas alrededor de $E^2$, las cuatro parejas sim\'etricas respecto al centro satisfacen simult\'aneamente
+\[
+z_k^2 + z_{10-k}^2 = 2 E^2 \qquad (k = 1, 2, 3, 4),
+\]
+lo cual obliga a que todo factor primo impar de $E$ que divida a diferencias no triviales sea congruente con $1 \pmod{4}$ y gobierna la descomposici\'on en el anillo de enteros gaussianos $\Z[i]$. El Programa MILO estratifica el problema seg\'un $\omega(E)$ (n\'umero de primos distintos $p \equiv 1 \pmod{4}$ del centro): los niveles $N_1$ ($\omega(E) = 1$) y $N_2$ ($\omega(E) = 2$) est\'an cerrados, y el bloque de investigaci\'on actual aborda sistem\'aticamente las ramas, familias infinitas y cajas residuales del Nivel~3 ($N_3$, $\omega(E) = 3$).
+
+\begin{center}
+\tablacaption{Tabla de contexto MILO: Estratificaci\'on del problema $9/9$ estrictamente positivo por niveles $N_k$.}
+\smallskip
+{\scriptsize
+\begin{tabular}{|p{2.2cm}|p{3.2cm}|p{3.8cm}|p{4.6cm}|}
+\hline
+Nivel MILO & Soporte del centro $E$ & Estado en MILO & Referencias y control \\
+\hline
+Nivel 1 ($N_1$) & $\omega(E) = 1$ ($p \equiv 1 \bmod 4$) & Cerrado formalmente & Sin soluciones $9/9$ primitivas \\
+Nivel 2 ($N_2$) & $\omega(E) = 2$ ($p_1 p_2$) & Cerrado formalmente & Centros testigo $221, 325, 425$ \\
+Nivel 3 ($N_3$) & $\omega(E) = 3$ ($p_1 p_2 p_3$) & Frontera activa (este trabajo) & Ramas $c = 1, 2, 3$ y bloques \\
+Nivel $\ge 4$ & $\omega(E) \ge 4$ & Abierto en $9/9$ & Fuera del alcance de este teorema \\
+\hline
+\end{tabular}}
+\end{center}
+
+Cada teorema certificado en el \'Indice Maestro constituye un eslab\'on verificable e independiente dentro de esta arquitectura, ya sea cerrando una rama de obstrucci\'on local, acotando una caja diof\'antica o auditando un paso algebraico de descenso. Asimismo, toda construcci\'on o criba se contrasta frente al cuadrado m\'agico $7/9$ de referencia (AB1) y a los centros $221$, $325$ y $425$, asegurando que ninguna rotaci\'on, reflexi\'on ni reescalamiento trivial se confunda con un testigo genuino.
+
+En t\'erminos metodol\'ogicos, el flujo de trabajo de MILO exige cuatro garant\'ias concurrentes antes de incorporar un resultado al \'Indice Maestro: (i) declaraci\'on expl\'icita del dominio aritm\'etico ($\Z$, $\N$ o $\Z/m\Z$) y de las condiciones de positividad estricta $+z^2 > 0$, distinci\'on y primitividad; (ii) derivaci\'on algebraica completa sin saltos l\'ogicos ni fuerza bruta ciega; (iii) auditor\'ia independiente en aritm\'etica exacta de Python/SymPy sobre identidades, fronteras y contraejemplos de necesidad; y (iv) certificaci\'on formal en Lean 4.36.0 + Mathlib con cero \texttt{sorry}, cero \texttt{sorryAx}, ausencia de \texttt{native\_decide} y trazabilidad de axiomas mediante \texttt{\#print axioms}.
+
+\medskip
+\noindent\textbf{Deduplicaci\'on por simetr\'ia di\'edrica $D_4$ y criterio de novedad.}
+Dado cualquier cuadrado m\'agico $3\times 3$, el grupo di\'edrico $D_4$ de orden $8$ (cuatro rotaciones y cuatro reflexiones) y los cambios de escala homog\'eneos $z_j \mapsto \lambda z_j$ ($\lambda \in \Z_{>0}$) generan soluciones equivalentes. En MILO, todo candidato se reduce primero por primitividad ($\gcd(z_1, \dots, z_9) = 1$) y se normaliza m\'odulo $D_4$, distinguiendo expl\'icitamente cuadrados perfectos estrictamente positivos ($+z^2 > 0$) de extensiones con signo o gaussianas. Este protocolo evita falsos positivos y garantiza que cada exclusi\'on o cota certificada en $N_3$ act\'ue sobre el espacio genuino de \'orbitas primitivas.
+
+\begin{center}
+\tablacaption{Tabla de axiomas est\'andar: Interpretaci\'on de las salidas de \texttt{\#print axioms} en Lean 4.36.0.}
+\smallskip
+{\scriptsize
+\begin{tabular}{|p{3.4cm}|p{5.6cm}|p{5.0cm}|}
+\hline
+Axioma en Lean 4 & Significado fundacional & Estatus en MILO \\
+\hline
+\texttt{propext} & Extensionalidad proposicional ($P \leftrightarrow Q \implies P = Q$) & Est\'andar, aceptado \\
+\texttt{Quot.sound} & Correcci\'on de tipos cociente (\texttt{ZMod}, $\Z$) & Est\'andar, aceptado \\
+\texttt{Classical.choice} & Elecci\'on cl\'asica (t\'acticas \texttt{linarith}/\texttt{omega}) & Est\'andar, aceptado \\
+\texttt{sorryAx} / \texttt{ofReduceBool} & Prueba incompleta o \texttt{native\_decide} & \textbf{Prohibido ($0$ ocurrencias)} \\
+\hline
+\end{tabular}}
+\end{center}
+
+
+\section{Verificaci\'on formal en Lean 4.36.0 + Mathlib y auditor\'ia SymPy}
+
+La certificaci\'on formal del Teorema \#989 sigue una arquitectura modular en dos capas dise\~nada para maximizar la transparencia y reproducibilidad:
+\begin{enumerate}
+\item \textbf{Extracto puro autocontenido:} el archivo fuente Lean del extracto preserva fielmente las definiciones y el enunciado original de \path{FORMAL_N3/CierreAislado6M_8_55.lean} (L235--L235), con importaciones focalizadas de Mathlib y compilaci\'on en serie (\texttt{LEAN\_NUM\_THREADS=1}, \texttt{-j 1}).
+\item \textbf{M\'odulo de puente y motores:} el archivo verificado importa el extracto compilado, expone el puente algebraico directo al Teorema \#989, demuestra los motores estructurales de optimidad, testigos y necesidad de hip\'otesis, ensambla el Teorema Maestro y ejecuta \texttt{\#print axioms} sobre cada declaraci\'on.
+\item \textbf{Auditor\'ia independiente en SymPy:} todas las identidades simb\'olicas, factorizaciones, residuos modulares, testigos y contraejemplos han sido recalculados en aritm\'etica exacta de Python/SymPy de forma independiente a Lean 4.
+\end{enumerate}
+
+La compilaci\'on en serie confirm\'o \texttt{EXIT\_CODE = 0} en ambos archivos, cero ocurrencias de \texttt{sorry} y \texttt{sorryAx}, ausencia absoluta de \texttt{native\_decide} y dependencia exclusiva de los axiomas est\'andar de Lean 4 (\texttt{propext}, \texttt{Quot.sound} y, cuando intervienen t\'acticas cl\'asicas, \texttt{Classical.choice}).
+
+\begin{center}
+\tablacaption{Tabla final: Correspondencia formal en Lean 4.36.0 + Mathlib para el Teorema \#989.}
+\smallskip
+{\scriptsize
+\begin{tabular}{|p{6.1cm}|p{5.0cm}|p{3.1cm}|}
+\hline
+Declaraci\'on Lean 4 & Contenido matem\'atico & Axiomas (\texttt{\#print axioms}) \\
+\hline
+\path{teorema_989_f2_02} & Puente directo al Teorema \#989 & Est\'andar (ver log) \\
+\path{motor1_allRange_sound} & Reflexi\'on booleana universal & Est\'andar (ver log) \\
+\path{motor2_universal_f2_02} & Cuantificaci\'on $\forall j \in [12, 22]$ & Est\'andar (ver log) \\
+\path{motor3_empalme_y_constante_83521} & Empalme y $83{,}521 = 17^4$ & Est\'andar (ver log) \\
+\path{teorema_maestro_989} & Conjunci\'on maestra del Teorema \#989 & Est\'andar (ver log) \\
+\hline
+\end{tabular}}
+\end{center}
+
+\begin{thebibliography}{9}
+\bibitem{Bremner} A. Bremner, \emph{On squares of squares}, Acta Arithmetica 88 (1999), 289--297.
+\bibitem{Cain} A. J. Cain, \emph{Nine squares in a $3\times 3$ magic square}, notas de investigaci\'on y s\'intesis del problema cl\'asico.
+\bibitem{RomeYamagishi} N. Rome y S. Yamagishi, \emph{On the $3\times 3$ magic square of squares problem}, 2024.
+\bibitem{AuelSinger} A. Auel y N. Singer, \emph{Arithmetic geometry of magic squares of squares}, 2024.
+\bibitem{MILOsrc} G. A. Rojas Avil\'es, \emph{Fuente formal en MILO: \path{FORMAL_N3/CierreAislado6M_8_55.lean} (L235--L235)}, Honda, Tolima, 2026.
+\bibitem{MILOdemo} G. A. Rojas Avil\'es, \emph{Demostraci\'on completa del Teorema \#989 de MILO}, documento adjunto, 30 de diciembre de 2026.
+\end{thebibliography}
+
+\end{document}

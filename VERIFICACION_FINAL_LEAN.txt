@@ -1,0 +1,13 @@
+VERIFICACION FORMAL LEAN 4.36.0 + MATHLIB — 202_Teorema_989_F2_02_CierreAislado6M_8_55
+Fecha local: 2026-12-30 (Honda, Tolima, Colombia)
+LEAN_NUM_THREADS=1 | lean -j 1
+Teorema989F202.lean EXIT_CODE=0
+Teorema989F202Verificado.lean EXIT_CODE=0
+sorry: 0 | sorryAx: 0 | native_decide: 0
+
+=== Salida de #print axioms (Teorema989F202Verificado.lean) ===
+'Teorema989F202Verificado.teorema_989_f2_02' does not depend on any axioms
+'Teorema989F202Verificado.motor1_allRange_sound' depends on axioms: [propext, Quot.sound]
+'Teorema989F202Verificado.motor2_universal_f2_02' depends on axioms: [propext, Quot.sound]
+'Teorema989F202Verificado.motor3_empalme_y_constante_83521' depends on axioms: [propext]
+'Teorema989F202Verificado.teorema_maestro_989' depends on axioms: [propext, Quot.sound]
